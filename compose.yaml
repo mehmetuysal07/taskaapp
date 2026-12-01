@@ -1,0 +1,11 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./backend/data:/app/backend/data
+    env_file: ./backend/.env
+    restart: unless-stopped

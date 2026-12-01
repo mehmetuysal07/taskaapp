@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")   // file:./data/app.db
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  passwordHash      String
+  createdAt         DateTime           @default(now())
+  personnel         Personnel[]
+  sessions          Session[]
+  tasks             Task[]
+  companies         Company[]
+  pushSubscriptions PushSubscription[]
+}
+
+model Company {
+  id           String   @id @default(cuid())
+  name         String
+  contactEmail String?
+  notes        String?
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  tasks        Task[]
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Task {
+  id            String          @id @default(cuid())
+  title         String
+  description   String?
+  addedBy       String?
+  performedBy   String?
+  workPerformed String?
+  status        String          @default("WAITING")
+  // WAITING | MET | ANALYZING | SENT_TO_COMPANY | REJECTED | RESOLVED
+  userId        String
+  user          User            @relation(fields: [userId], references: [id])
+  companyId     String?
+  company       Company?        @relation(fields: [companyId], references: [id])
+
+  sentAt        DateTime?       // firmaya gönderildiği an
+  reminderUntil DateTime?       // sentAt + 48 saat
+  respondedAt   DateTime?       // firmadan cevap geldiği an
+  completedAt   DateTime?       // DONE olduğu an
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  reminders     Reminder[]
+  statusLogs    TaskStatusLog[]
+
+  @@index([userId, status])
+  @@index([companyId])
+}
+
+model TaskStatusLog {
+  id         String   @id @default(cuid())
+  taskId     String
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fromStatus String?
+  toStatus   String
+  changedAt  DateTime @default(now())
+
+  @@index([taskId, changedAt])
+  @@index([changedAt])
+}
+
+model Reminder {
+  id          String    @id @default(cuid())
+  taskId      String
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  scheduledAt DateTime
+  sentAt      DateTime?
+  retryAt     DateTime?
+  channel     String    @default("PUSH")     // PUSH | EMAIL | TELEGRAM
+  status      String    @default("PENDING")  // PENDING | SENT | CANCELLED
+  message     String
+
+  @@index([status, scheduledAt])
+  @@index([taskId])
+}
+
+model PushSubscription {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id])
+  endpoint String @unique
+  p256dh   String
+  auth     String
+}
+
+model Session {
+  id        String   @id
+  tokenHash String
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model Personnel {
+  id     String @id @default(cuid())
+  name   String
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}

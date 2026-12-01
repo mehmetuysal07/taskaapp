@@ -1,0 +1,1 @@
+{"name":"task-tracker","private":true,"workspaces":["backend","frontend"],"scripts":{"setup":"npm run setup -w backend","build":"npm run build -w backend && npm run build -w frontend"}}
